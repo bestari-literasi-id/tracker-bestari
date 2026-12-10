@@ -20,6 +20,8 @@ export type NilaiForm = {
   checklist?: string[];
   template_id?: string;
   program_id?: string | null;
+  asal?: "chat" | "rapat";
+  asal_id?: string;
   // khusus template
   pola?: string;
   hari_minggu?: number | null;
@@ -51,6 +53,12 @@ export default function FormTugas({
       {state?.error && <div className="alert" role="alert">{state.error}</div>}
       {nilai.id && <input type="hidden" name="id" value={nilai.id} />}
       {nilai.template_id && <input type="hidden" name="template_id" value={nilai.template_id} />}
+      {nilai.asal && nilai.asal_id && (
+        <>
+          <input type="hidden" name="asal" value={nilai.asal} />
+          <input type="hidden" name="asal_id" value={nilai.asal_id} />
+        </>
+      )}
 
       {isTemplate && (
         <div className="field">

@@ -2,11 +2,12 @@ import FormTugas, { type NilaiForm } from "@/components/tugas/FormTugas";
 import { getSaya } from "@/lib/anggota";
 import { ambilAnggota, ambilProgramAktif } from "@/lib/data-tugas";
 import { createClient } from "@/lib/supabase/server";
+import { ringkas } from "@/lib/diskusi";
 
 export const metadata = { title: "Tugas baru · Tracker Tim Bestari" };
 
 export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru">) {
-  const { template, program: programId } = await searchParams;
+  const { template, program: programId, pesan: pesanId, rapat: rapatId } = await searchParams;
   const [{ saya }, anggota, program] = await Promise.all([getSaya(), ambilAnggota(), ambilProgramAktif()]);
   let nilai: NilaiForm = { pic_id: saya.id };
   const dariProgram = typeof programId === "string" ? program.find((p) => p.id === programId) : undefined;
@@ -20,19 +21,49 @@ export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru
       .maybeSingle();
     if (t) nilai = { ...nilai, ...t, template_id: t.id, id: undefined };
   }
+  let sub: string | null = null;
+  let batalHref = dariProgram ? `/program/${dariProgram.id}` : "/tugas";
+  if (typeof pesanId === "string" && pesanId) {
+    const supabase = await createClient();
+    const { data: p } = await supabase
+      .from("pesan")
+      .select("id, isi, dibuat_pada, pengirim:anggota!pesan_pengirim_id_fkey(nama), ruang:ruang_chat!pesan_ruang_id_fkey(slug, nama)")
+      .eq("id", pesanId)
+      .maybeSingle();
+    if (p) {
+      const x = p as unknown as { id: string; isi: string; pengirim: { nama: string } | null; ruang: { slug: string; nama: string } | null };
+      nilai = {
+        ...nilai,
+        judul: ringkas(x.isi.split("\n")[0] || "Tugas dari chat", 100),
+        deskripsi: `Dari chat ${x.ruang?.nama ?? ""} — ${x.pengirim?.nama ?? "Anggota"}:\n"${x.isi}"`,
+        asal: "chat",
+        asal_id: x.id,
+      };
+      sub = `Diambil dari pesan ${x.pengirim?.nama.split(" ")[0] ?? ""} di chat ${x.ruang?.nama ?? ""}. Rapikan judulnya, pilih PIC & deadline, lalu simpan.`;
+      batalHref = `/diskusi/chat/${x.ruang?.slug ?? "umum"}`;
+    }
+  } else if (typeof rapatId === "string" && rapatId) {
+    const supabase = await createClient();
+    const { data: r } = await supabase.from("catatan_rapat").select("id, judul, tanggal").eq("id", rapatId).maybeSingle();
+    if (r) {
+      nilai = { ...nilai, deskripsi: `Tindak lanjut rapat "${r.judul}" (${r.tanggal}).`, asal: "rapat", asal_id: r.id };
+      sub = `Tindak lanjut dari rapat “${r.judul}”. Isi detailnya, lalu simpan.`;
+      batalHref = `/diskusi/rapat/${r.id}`;
+    }
+  }
   return (
     <>
       <header>
         <h1 className="page-title">Tugas baru</h1>
         <div className="page-sub">
-          {nilai.template_id
+          {sub ?? (nilai.template_id
             ? "Diisi otomatis dari template. Ubah seperlunya, lalu simpan."
             : dariProgram
               ? `Tugas untuk program “${dariProgram.nama}”. Isi detailnya, lalu simpan.`
-              : "Isi detail tugas, lalu simpan."}
+              : "Isi detail tugas, lalu simpan.")}
         </div>
       </header>
-      <FormTugas jenis="tugas-baru" nilai={nilai} anggota={anggota} program={program} batalHref={dariProgram ? `/program/${dariProgram.id}` : "/tugas"} />
+      <FormTugas jenis="tugas-baru" nilai={nilai} anggota={anggota} program={program} batalHref={batalHref} />
     </>
   );
 }
