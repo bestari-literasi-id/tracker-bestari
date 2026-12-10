@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { parseLampiran } from "@/lib/lampiran";
 import type { Kategori, Prioritas, Status } from "@/lib/tugas";
 
 export type HasilAksi = { error?: string; ok?: boolean } | null;
@@ -27,6 +28,7 @@ async function uid() {
 
 function segarkan(id?: string) {
   revalidatePath("/tugas");
+  revalidatePath("/program", "layout");
   revalidatePath("/tugas-saya");
   if (id) revalidatePath(`/tugas/${id}`);
 }
@@ -41,29 +43,13 @@ function bacaForm(fd: FormData) {
     kategori: (KATEGORI_OK.includes(kategori) ? kategori : "admin") as Kategori,
     prioritas: (PRIORITAS_OK.includes(prioritas) ? prioritas : "sedang") as Prioritas,
     pic_id: s("pic_id"),
+    program_id: s("program_id") || null,
     deadline: s("deadline") || null,
     pakai_review: fd.get("pakai_review") === "on",
     kolaborator: fd.getAll("kolaborator").map(String).filter(Boolean),
     checklist: s("checklist").split("\n").map((x) => x.trim()).filter(Boolean),
     lampiran: s("lampiran").split("\n").map((x) => x.trim()).filter(Boolean),
   };
-}
-
-/** Baris lampiran: "Nama | https://..." atau cukup link-nya. */
-function parseLampiran(baris: string) {
-  const [a, b] = baris.includes("|") ? baris.split("|").map((x) => x.trim()) : ["", baris.trim()];
-  let url = b;
-  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  let nama = a;
-  if (!nama) {
-    try {
-      const h = new URL(url).hostname.replace(/^www\./, "");
-      nama = h.includes("canva") ? "Desain Canva" : h.includes("docs.google") ? "Google Docs/Sheets" : h.includes("drive.google") ? "Google Drive" : h;
-    } catch {
-      nama = "Link";
-    }
-  }
-  return { nama, url };
 }
 
 // ---------------- Tugas ----------------
@@ -77,7 +63,7 @@ export async function simpanTugas(_: HasilAksi, fd: FormData): Promise<HasilAksi
 
   const data = {
     judul: f.judul, deskripsi: f.deskripsi, kategori: f.kategori, prioritas: f.prioritas,
-    pic_id: f.pic_id, deadline: f.deadline, pakai_review: f.pakai_review,
+    pic_id: f.pic_id, deadline: f.deadline, pakai_review: f.pakai_review, program_id: f.program_id,
   };
 
   let tugasId = id;

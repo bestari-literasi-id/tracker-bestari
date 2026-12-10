@@ -16,6 +16,7 @@ type Detail = {
   prioritas: keyof typeof INFO_PRIORITAS; status: Status; pakai_review: boolean; deadline: string | null;
   progres: number; pic_id: string; dibuat_oleh: string; asal: string; selesai_pada: string | null;
   diarsipkan_pada: string | null; dibuat_pada: string;
+  program: { id: string; nama: string } | null;
   pic: Orang | null; pembuat: Orang | null;
   kolaborator: { anggota: Orang | null }[];
   checklist: { id: string; isi: string; dicentang: boolean; urutan: number }[];
@@ -23,7 +24,7 @@ type Detail = {
 
 const LABEL_ASAL: Record<string, string> = {
   manual: "Dibuat manual", template: "Dari template", berulang: "Tugas berulang otomatis",
-  chat: "Dari pesan chat", rapat: "Dari catatan rapat", kendala: "Dari kendala peserta",
+  chat: "Dari pesan chat", program: "Serah terima dari program", konten: "Dari kalender konten", rapat: "Dari catatan rapat", kendala: "Dari kendala peserta",
 };
 
 export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) {
@@ -37,7 +38,8 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
         "id, judul, deskripsi, kategori, prioritas, status, pakai_review, deadline, progres, pic_id, dibuat_oleh, asal, selesai_pada, diarsipkan_pada, dibuat_pada," +
           " pic:anggota!tugas_pic_id_fkey(id, nama, warna), pembuat:anggota!tugas_dibuat_oleh_fkey(id, nama, warna)," +
           " kolaborator:tugas_kolaborator(anggota:anggota(id, nama, warna))," +
-          " checklist:tugas_checklist(id, isi, dicentang, urutan)",
+          " checklist:tugas_checklist(id, isi, dicentang, urutan)," +
+          " program:program!tugas_program_id_fkey(id, nama)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -121,6 +123,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
             <div><span>Deadline</span><b><span className={"dl " + d.kelas}>{t.deadline ? `${formatTanggal(t.deadline)} · ${d.teks}` : d.teks}</span></b></div>
             <div><span>Tahap Review</span><b>{t.pakai_review ? "Dipakai" : "Tidak dipakai"}</b></div>
             <div><span>Dibuat</span><b>{t.pembuat?.nama ?? "-"} · {formatWaktu(t.dibuat_pada)}</b></div>
+            <div><span>Program</span>{t.program ? <b><Link href={`/program/${t.program.id}`}>{t.program.nama}</Link></b> : <b className="muted">-</b>}</div>
             <div><span>Asal</span><b>{LABEL_ASAL[t.asal] ?? t.asal}</b></div>
             {t.selesai_pada && <div><span>Selesai</span><b>{formatWaktu(t.selesai_pada)}</b></div>}
             {!t.diarsipkan_pada && (
