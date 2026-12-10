@@ -30,7 +30,7 @@ export default async function Dashboard() {
         <div>
           <div style={{ fontWeight: 700, fontSize: 16 }}>Login berhasil!</div>
           <div style={{ marginTop: 4, lineHeight: 1.6, opacity: 0.92 }}>
-            Ini versi awal Tracker Tim Bestari (modul <b>Login</b>). Menu Tugas, Program, Konten, dan lainnya
+            Menu <b>Tugas</b> dan <b>Tugas Saya</b> sudah aktif. Menu Program, Konten, dan lainnya
             akan diisi bertahap sesuai urutan yang sudah disepakati.
           </div>
         </div>
