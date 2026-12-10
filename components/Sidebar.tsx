@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import TombolTema, { type Tema } from "@/components/TombolTema";
 import { MENU_BAWAH, MENU_UTAMA, type MenuItem } from "@/lib/menu";
 
 function Icon({ d }: { d: string }) {
@@ -98,6 +99,7 @@ export default function Sidebar({
   init,
   isAdmin,
   logoutAction,
+  tema,
 }: {
   sayaId: string;
   nama: string;
@@ -106,6 +108,7 @@ export default function Sidebar({
   init: string;
   isAdmin: boolean;
   logoutAction: () => Promise<void>;
+  tema: Tema;
 }) {
   const path = usePathname();
   const belum = useBelumDibaca(path);
@@ -126,6 +129,7 @@ export default function Sidebar({
         {MENU_BAWAH.filter((m) => m.slug !== "pengaturan" || isAdmin).map((m) => (
           <NavLink key={m.slug} m={m} path={path} />
         ))}
+        <TombolTema awal={tema} />
         <div className="me">
           <span className="avatar" style={{ background: warna }}>{init}</span>
           <div style={{ minWidth: 0 }}>

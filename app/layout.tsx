@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -18,9 +19,10 @@ export const viewport: Viewport = {
   themeColor: "#084c50",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const tema = (await cookies()).get("tema")?.value === "gelap" ? "gelap" : "terang";
   return (
-    <html lang="id" className={poppins.variable}>
+    <html lang="id" className={poppins.variable} data-tema={tema}>
       <body>{children}</body>
     </html>
   );

@@ -1,9 +1,11 @@
 import Sidebar from "@/components/Sidebar";
 import { getSaya, inisial, NAMA_PERAN } from "@/lib/anggota";
 import { logout } from "./actions";
+import { cookies } from "next/headers";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { saya } = await getSaya();
+  const tema = (await cookies()).get("tema")?.value === "gelap" ? "gelap" : "terang";
   return (
     <div className="app">
       <input type="checkbox" id="menu-toggle" className="menu-toggle" aria-label="Buka menu" />
@@ -20,6 +22,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         init={inisial(saya.nama)}
         isAdmin={saya.peran === "admin"}
         logoutAction={logout}
+        tema={tema}
       />
       <main className="main">{children}</main>
     </div>
