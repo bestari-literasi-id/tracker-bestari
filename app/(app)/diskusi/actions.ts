@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { segerakanEmail } from "@/lib/email";
 import { pesanError } from "@/lib/lampiran";
 
 export type HasilAksi = { error?: string; ok?: boolean } | null;
@@ -115,6 +116,7 @@ export async function tugasDariRapat(rapatId: string, _: HasilAksi, fd: FormData
   revalidatePath("/tugas");
   revalidatePath("/tugas-saya");
   revalidatePath(`/diskusi/rapat/${rapatId}`);
+  segerakanEmail();
   refresh();
   return { ok: true };
 }
@@ -127,6 +129,7 @@ export async function kirimKomentar(tugasId: string, isi: string, sebut: string[
   const { supabase, uid } = await klien();
   const { error } = await supabase.from("komentar").insert({ tugas_id: tugasId, penulis_id: uid, isi: teks, sebut });
   if (error) return { error: pesanError(error.message) };
+  if (sebut.length) segerakanEmail();
   revalidatePath(`/tugas/${tugasId}`);
   refresh();
   return { ok: true };
@@ -139,6 +142,7 @@ export async function ubahKomentar(tugasId: string, id: string, isi: string, seb
   const { error, count } = await supabase.from("komentar").update({ isi: teks, sebut }, { count: "exact" }).eq("id", id);
   if (error) return { error: pesanError(error.message) };
   if (!count) return { error: "Hanya penulis yang bisa mengubah komentar ini." };
+  if (sebut.length) segerakanEmail();
   revalidatePath(`/tugas/${tugasId}`);
   refresh();
   return { ok: true };

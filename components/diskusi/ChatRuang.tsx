@@ -6,6 +6,7 @@ import { Avatar } from "@/components/tugas/Avatar";
 import { InputSebut, type InputSebutRef } from "@/components/diskusi/InputSebut";
 import { TeksPesan } from "@/components/diskusi/TeksPesan";
 import { createClient } from "@/lib/supabase/client";
+import { kirimEmailSekarang } from "@/app/(app)/notifikasi/actions";
 import {
   BATAS_FILE, BUCKET_LAMPIRAN, SELECT_PESAN, cariSebutan, jamWIB, labelHari, namaDepan, ringkas, tanggalWIB, ukuranFile,
   type LampiranPesan, type Pengumuman, type Pesan, type Ruang,
@@ -177,6 +178,7 @@ export default function ChatRuang({
         .select(SELECT_PESAN)
         .single();
       if (e) throw new Error(e.message);
+      if ((data as Pesan).sebut?.length) kirimEmailSekarang().catch(() => {});
       keBawah.current = true;
       setPesan((l) => (l.some((x) => x.id === (data as Pesan).id) ? l : [...l, data as Pesan]));
       setTeks("");

@@ -21,6 +21,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  // Jadwal otomatis (cron) punya pengaman sendiri, tidak lewat login
+  if (request.nextUrl.pathname.startsWith("/api/cron/")) return response;
+
   const { data } = await supabase.auth.getClaims();
   const loggedIn = !!data?.claims;
   const path = request.nextUrl.pathname;

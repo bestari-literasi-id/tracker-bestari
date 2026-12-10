@@ -1,4 +1,5 @@
 import Sidebar from "@/components/Sidebar";
+import Lonceng from "@/components/notifikasi/Lonceng";
 import { getSaya, inisial, NAMA_PERAN } from "@/lib/anggota";
 import { logout } from "./actions";
 import { cookies } from "next/headers";
@@ -12,7 +13,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="topbar">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-bestari.png" alt="Bestari Literasi Indonesia" />
-        <label htmlFor="menu-toggle">Menu</label>
+        <div className="topbar-kanan">
+          <Lonceng sayaId={saya.id} nama={saya.nama} />
+          <label htmlFor="menu-toggle">Menu</label>
+        </div>
       </div>
       <Sidebar
         sayaId={saya.id}

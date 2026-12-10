@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { segerakanEmail } from "@/lib/email";
 import { pesanError as pesanUmum } from "@/lib/lampiran";
 import { KANAL, KATEGORI_KENDALA, type StatusKendala } from "@/lib/kendala";
 
@@ -56,6 +57,7 @@ export async function simpanKendala(_: HasilAksi, fd: FormData): Promise<HasilAk
     kendalaId = baru.id;
   }
   revalidatePath("/kendala");
+  segerakanEmail();
   redirect(`/kendala/${kendalaId}${id ? "" : "?baru=1"}`);
 }
 
@@ -64,6 +66,7 @@ export async function teruskanKendala(id: string, penerima: string): Promise<Has
   if (!penerima) return { error: "Pilih dulu mau diteruskan ke siapa." };
   const { error } = await supabase.from("kendala_peserta").update({ diteruskan_ke: penerima, status: "diteruskan" }).eq("id", id);
   if (error) return { error: pesanError(error.message) };
+  segerakanEmail();
   refresh();
   return { ok: true };
 }
