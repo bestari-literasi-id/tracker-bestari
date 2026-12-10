@@ -19,6 +19,7 @@ export type NilaiForm = {
   kolaborator?: string[];
   checklist?: string[];
   template_id?: string;
+  program_id?: string | null;
   // khusus template
   pola?: string;
   hari_minggu?: number | null;
@@ -31,11 +32,13 @@ export default function FormTugas({
   nilai,
   anggota,
   batalHref,
+  program = [],
 }: {
   jenis: "tugas-baru" | "tugas-ubah" | "template";
   nilai: NilaiForm;
   anggota: Orang[];
   batalHref: string;
+  program?: { id: string; nama: string }[];
 }) {
   const [state, action, pending] = useActionState(jenis === "template" ? simpanTemplate : simpanTugas, null);
   const [kategori, setKategori] = useState<Kategori>(nilai.kategori ?? "admin");
@@ -101,6 +104,17 @@ export default function FormTugas({
           </>
         )}
       </div>
+
+      {!isTemplate && (
+        <div className="field">
+          <label htmlFor="program_id">Bagian dari program</label>
+          <select id="program_id" name="program_id" className="input" defaultValue={nilai.program_id ?? ""}>
+            <option value="">Tidak terkait program</option>
+            {program.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
+          </select>
+          <small className="muted">Tugas yang disambungkan ke program ikut menghitung progres program itu.</small>
+        </div>
+      )}
 
       {!isTemplate && (
         <div className="field">

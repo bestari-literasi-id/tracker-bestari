@@ -1,14 +1,16 @@
 import FormTugas, { type NilaiForm } from "@/components/tugas/FormTugas";
 import { getSaya } from "@/lib/anggota";
-import { ambilAnggota } from "@/lib/data-tugas";
+import { ambilAnggota, ambilProgramAktif } from "@/lib/data-tugas";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Tugas baru · Tracker Tim Bestari" };
 
 export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru">) {
-  const { template } = await searchParams;
-  const [{ saya }, anggota] = await Promise.all([getSaya(), ambilAnggota()]);
+  const { template, program: programId } = await searchParams;
+  const [{ saya }, anggota, program] = await Promise.all([getSaya(), ambilAnggota(), ambilProgramAktif()]);
   let nilai: NilaiForm = { pic_id: saya.id };
+  const dariProgram = typeof programId === "string" ? program.find((p) => p.id === programId) : undefined;
+  if (dariProgram) nilai = { ...nilai, program_id: dariProgram.id, kategori: "program" };
   if (typeof template === "string" && template) {
     const supabase = await createClient();
     const { data: t } = await supabase
@@ -23,10 +25,14 @@ export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru
       <header>
         <h1 className="page-title">Tugas baru</h1>
         <div className="page-sub">
-          {nilai.template_id ? "Diisi otomatis dari template. Ubah seperlunya, lalu simpan." : "Isi detail tugas, lalu simpan."}
+          {nilai.template_id
+            ? "Diisi otomatis dari template. Ubah seperlunya, lalu simpan."
+            : dariProgram
+              ? `Tugas untuk program “${dariProgram.nama}”. Isi detailnya, lalu simpan.`
+              : "Isi detail tugas, lalu simpan."}
         </div>
       </header>
-      <FormTugas jenis="tugas-baru" nilai={nilai} anggota={anggota} batalHref="/tugas" />
+      <FormTugas jenis="tugas-baru" nilai={nilai} anggota={anggota} program={program} batalHref={dariProgram ? `/program/${dariProgram.id}` : "/tugas"} />
     </>
   );
 }
