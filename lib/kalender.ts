@@ -8,7 +8,7 @@ export const JENIS: { id: JenisItem; label: string; warna: string; latar: string
   { id: "deadline", label: "Deadline", warna: "#c8321f", latar: "rgba(200,50,31,.10)" },
   { id: "program", label: "Program", warna: "#f79814", latar: "rgba(247,152,20,.14)" },
   { id: "konten", label: "Konten", warna: "#0f969a", latar: "rgba(15,150,154,.12)" },
-  { id: "rapat", label: "Agenda & rapat", warna: "#084c50", latar: "rgba(8,76,80,.10)" },
+  { id: "rapat", label: "Agenda & rapat", warna: "var(--aksen-teks)", latar: "rgba(8,76,80,.10)" },
   { id: "libur", label: "Libur", warna: "#8a9597", latar: "rgba(138,149,151,.14)" },
 ];
 export const INFO_JENIS = Object.fromEntries(JENIS.map((j) => [j.id, j])) as Record<JenisItem, (typeof JENIS)[number]>;
