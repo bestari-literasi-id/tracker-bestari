@@ -403,3 +403,51 @@ select.input { cursor: pointer; }
   .prog-grid { grid-template-columns: 1fr; }
   .daftar-mini li { flex-wrap: wrap; }
 }
+
+/* ---------- Modul Kalender ---------- */
+.kalt-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.kalt-samping { display: flex; flex-direction: column; gap: 16px; }
+.kal-sel.libur .num { color: var(--merah); }
+.kal-sel.hari-ini.libur .num { color: #fff; }
+.kitem {
+  display: flex; align-items: center; gap: 5px; width: 100%; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent;
+  font: inherit; font-size: 12px; color: var(--text); text-align: left; cursor: pointer; min-width: 0;
+}
+.kitem:hover { border-color: var(--teal); }
+.kitem .avatar { flex: none; margin-left: auto; }
+.kitem.beres .ctitle, .kbaris.beres b { text-decoration: line-through; opacity: .6; }
+.kbaris {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 10px; margin-top: 6px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; font: inherit; color: var(--text); text-align: left; cursor: pointer;
+}
+.kbaris:hover { border-color: var(--teal); }
+.kbaris-isi { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.kalt-ritme { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.kalt-hp { display: none; }
+.kalt-hari { margin-bottom: 14px; }
+.kalt-tgl { font-size: 13px; font-weight: 700; color: var(--muted); }
+.kalt-tgl.on { color: var(--utama); }
+.pill .sdot { margin-right: 2px; }
+.modal-latar {
+  position: fixed; inset: 0; background: rgba(10, 20, 16, .38); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.modal {
+  width: 440px; max-width: 100%; background: var(--card); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .2);
+}
+.modal-head { display: flex; gap: 12px; align-items: flex-start; }
+.modal-head h2 { margin: 8px 0 0; font-size: 19px; line-height: 1.35; }
+.modal-info { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0; font-size: 14px; }
+.modal-info dt { color: var(--muted); }
+.modal-info dd { margin: 0; overflow-wrap: anywhere; }
+.modal-aksi { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 1100px) {
+  .kalt-wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .kalt-hp { display: block; }
+}
+.kitem { align-items: flex-start; }
+.kitem .sdot { margin-top: 4px; }
+.kitem .ctitle { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; overflow-wrap: anywhere; }
+.pill:has(.sdot) { display: inline-flex; align-items: center; gap: 6px; }
