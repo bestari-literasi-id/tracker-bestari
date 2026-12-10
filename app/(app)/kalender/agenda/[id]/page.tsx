@@ -27,6 +27,9 @@ export default async function DetailAgenda({ params }: PageProps<"/kalender/agen
           <div className="page-sub">{JENIS_AGENDA.find((j) => j.id === a.jenis)?.label}{a.ulang === "mingguan" ? ` · rutin tiap ${namaHari(a.tanggal)}` : ""}</div>
         </div>
         <div className="head-aksi">
+          {a.jenis === "rapat" && (
+            <Link href={`/diskusi/rapat/baru?agenda=${id}`} className="btn-oranye">📝 Tulis catatan rapat</Link>
+          )}
           <Link href={`/kalender/agenda/${id}/ubah`} className="btn-garis">Ubah agenda</Link>
         </div>
       </header>

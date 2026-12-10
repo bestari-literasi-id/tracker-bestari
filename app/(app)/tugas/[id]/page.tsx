@@ -4,6 +4,8 @@ import { Avatar } from "@/components/tugas/Avatar";
 import { Progres } from "@/components/tugas/PapanTugas";
 import { AksiStatus, ChecklistEditor, LampiranEditor, TombolArsip } from "@/components/tugas/DetailInteraktif";
 import RealtimeRefresh from "@/components/RealtimeRefresh";
+import Komentar, { type KomentarBaris } from "@/components/diskusi/Komentar";
+import { ambilAnggota } from "@/lib/data-tugas";
 import { getSaya } from "@/lib/anggota";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -15,7 +17,7 @@ type Detail = {
   id: string; judul: string; deskripsi: string | null; kategori: keyof typeof INFO_KATEGORI;
   prioritas: keyof typeof INFO_PRIORITAS; status: Status; pakai_review: boolean; deadline: string | null;
   progres: number; pic_id: string; dibuat_oleh: string; asal: string; selesai_pada: string | null;
-  diarsipkan_pada: string | null; dibuat_pada: string;
+  diarsipkan_pada: string | null; dibuat_pada: string; asal_id: string | null;
   program: { id: string; nama: string } | null;
   pic: Orang | null; pembuat: Orang | null;
   kolaborator: { anggota: Orang | null }[];
@@ -31,11 +33,11 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
   const { id } = await params;
   const { saya } = await getSaya();
   const supabase = await createClient();
-  const [{ data }, { data: lampiran }, { data: riwayat }] = await Promise.all([
+  const [{ data }, { data: lampiran }, { data: riwayat }, { data: komentar }, anggota] = await Promise.all([
     supabase
       .from("tugas")
       .select(
-        "id, judul, deskripsi, kategori, prioritas, status, pakai_review, deadline, progres, pic_id, dibuat_oleh, asal, selesai_pada, diarsipkan_pada, dibuat_pada," +
+        "id, judul, deskripsi, kategori, prioritas, status, pakai_review, deadline, progres, pic_id, dibuat_oleh, asal, asal_id, selesai_pada, diarsipkan_pada, dibuat_pada," +
           " pic:anggota!tugas_pic_id_fkey(id, nama, warna), pembuat:anggota!tugas_dibuat_oleh_fkey(id, nama, warna)," +
           " kolaborator:tugas_kolaborator(anggota:anggota(id, nama, warna))," +
           " checklist:tugas_checklist(id, isi, dicentang, urutan)," +
@@ -51,6 +53,12 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
       .eq("data_id", id)
       .order("waktu", { ascending: false })
       .limit(20),
+    supabase
+      .from("komentar")
+      .select("id, penulis_id, isi, diedit_pada, dihapus_pada, dibuat_pada")
+      .eq("tugas_id", id)
+      .order("dibuat_pada"),
+    ambilAnggota(),
   ]);
   if (!data) notFound();
   const t = data as unknown as Detail;
@@ -60,6 +68,13 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
   const d = infoDeadline(t.deadline, t.status);
   const kolab = t.kolaborator.map((x) => x.anggota).filter(Boolean) as Orang[];
   const alur = STATUS.filter((s) => s.id !== "review" || t.pakai_review);
+  let linkAsal: string | null = null;
+  if (t.asal === "rapat" && t.asal_id) linkAsal = `/diskusi/rapat/${t.asal_id}`;
+  if (t.asal === "chat" && t.asal_id) {
+    const { data: ps } = await supabase.from("pesan").select("ruang:ruang_chat!pesan_ruang_id_fkey(slug)").eq("id", t.asal_id).maybeSingle();
+    const slug = (ps as unknown as { ruang: { slug: string } | null } | null)?.ruang?.slug;
+    if (slug) linkAsal = `/diskusi/chat/${slug}`;
+  }
 
   return (
     <>
@@ -108,6 +123,18 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
             <h2 className="sec-title">Lampiran</h2>
             <LampiranEditor tugasId={t.id} items={lampiran ?? []} />
           </section>
+
+          <section className="card">
+            <div className="sec-head">
+              <h2>Komentar</h2>
+              <span className="muted kecil">{(komentar ?? []).filter((k) => !k.dihapus_pada).length} komentar</span>
+            </div>
+            {komentar === null ? (
+              <p className="muted kecil">Komentar aktif setelah SQL 0006_diskusi.sql dijalankan.</p>
+            ) : (
+              <Komentar tugasId={t.id} items={komentar as KomentarBaris[]} anggota={anggota} sayaId={saya.id} />
+            )}
+          </section>
         </div>
 
         <aside className="detail-side">
@@ -124,7 +151,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
             <div><span>Tahap Review</span><b>{t.pakai_review ? "Dipakai" : "Tidak dipakai"}</b></div>
             <div><span>Dibuat</span><b>{t.pembuat?.nama ?? "-"} · {formatWaktu(t.dibuat_pada)}</b></div>
             <div><span>Program</span>{t.program ? <b><Link href={`/program/${t.program.id}`}>{t.program.nama}</Link></b> : <b className="muted">-</b>}</div>
-            <div><span>Asal</span><b>{LABEL_ASAL[t.asal] ?? t.asal}</b></div>
+            <div><span>Asal</span><b>{linkAsal ? <Link href={linkAsal}>{LABEL_ASAL[t.asal] ?? t.asal}</Link> : LABEL_ASAL[t.asal] ?? t.asal}</b></div>
             {t.selesai_pada && <div><span>Selesai</span><b>{formatWaktu(t.selesai_pada)}</b></div>}
             {!t.diarsipkan_pada && (
               <div className="side-aksi">
@@ -149,7 +176,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
           </section>
         </aside>
       </div>
-      <RealtimeRefresh tabel={["tugas", "tugas_checklist"]} />
+      <RealtimeRefresh tabel={["tugas", "tugas_checklist", "komentar"]} />
     </>
   );
 }

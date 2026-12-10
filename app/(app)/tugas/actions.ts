@@ -76,9 +76,14 @@ export async function simpanTugas(_: HasilAksi, fd: FormData): Promise<HasilAksi
     await supabase.from("tugas_kolaborator").delete().eq("tugas_id", id);
   } else {
     const asalTemplate = String(fd.get("template_id") ?? "") || null;
+    const asalLain = String(fd.get("asal") ?? "");
+    const asalLainId = String(fd.get("asal_id") ?? "") || null;
+    const asal = (asalLain === "chat" || asalLain === "rapat") && asalLainId
+      ? { asal: asalLain, asal_id: asalLainId }
+      : { asal: asalTemplate ? "template" : "manual", asal_id: asalTemplate };
     const { data: baru, error } = await supabase
       .from("tugas")
-      .insert({ ...data, asal: asalTemplate ? "template" : "manual", asal_id: asalTemplate })
+      .insert({ ...data, ...asal })
       .select("id")
       .single();
     if (error || !baru) return { error: pesan(error?.message ?? "tidak diketahui") };
