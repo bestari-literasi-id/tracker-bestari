@@ -3,8 +3,8 @@
 export type JenisNotif =
   | "ditugaskan" | "kolaborator" | "serah_terima" | "tugas_rutin"
   | "deadline_besok" | "terlambat"
-  | "sebut_chat" | "sebut_komentar" | "komentar"
-  | "kendala_diteruskan" | "ringkasan";
+  | "sebut_chat" | "sebut_komentar" | "komentar" | "balasan_chat"
+  | "kendala_diteruskan" | "agenda_besok" | "ringkasan";
 
 export type Notif = {
   id: string;
@@ -30,6 +30,8 @@ export const INFO_JENIS: Record<JenisNotif, { ikon: string; label: string; grup:
   sebut_chat: { ikon: "💬", label: "Disebut di chat", grup: "diskusi" },
   sebut_komentar: { ikon: "🗨️", label: "Disebut di komentar", grup: "diskusi" },
   komentar: { ikon: "🗨️", label: "Komentar baru", grup: "diskusi" },
+  balasan_chat: { ikon: "↩️", label: "Balasan chat", grup: "diskusi" },
+  agenda_besok: { ikon: "📅", label: "Agenda besok", grup: "lain" },
   kendala_diteruskan: { ikon: "🙋", label: "Kendala peserta", grup: "kendala" },
   ringkasan: { ikon: "📊", label: "Rekap Jumat", grup: "lain" },
 };
@@ -37,7 +39,7 @@ export const INFO_JENIS: Record<JenisNotif, { ikon: string; label: string; grup:
 /** Jenis yang juga dikirim lewat email (sama dengan aturan di database). */
 export const JENIS_EMAIL: JenisNotif[] = [
   "ditugaskan", "kolaborator", "serah_terima", "deadline_besok", "terlambat",
-  "sebut_chat", "sebut_komentar", "kendala_diteruskan",
+  "sebut_chat", "sebut_komentar", "balasan_chat", "kendala_diteruskan",
 ];
 
 const jamFmt = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });

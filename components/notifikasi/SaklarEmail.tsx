@@ -15,7 +15,8 @@ export default function SaklarEmail({ awal, email, mesinAktif }: { awal: boolean
           <div style={{ fontWeight: 700 }}>Kirim notifikasi penting ke email</div>
           <div className="muted kecil" style={{ marginTop: 4, lineHeight: 1.5 }}>
             Ke <b>{email}</b>: tugas baru, jadi kolaborator, serah terima konten, deadline besok & lewat deadline,
-            disebut (@mention), kendala peserta diteruskan, plus rekap tiap Jumat sore.
+            disebut (@mention) atau pesanmu dibalas, kendala peserta diteruskan. Plus email pagi tiap hari (agenda,
+            deadline semua tugas tim, chat belum dibaca) dan rekap tiap Jumat sore.
           </div>
         </div>
         <button type="button" role="switch" aria-checked={nyala} aria-label="Email notifikasi" className="saklar" disabled={pending}

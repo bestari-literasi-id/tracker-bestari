@@ -50,7 +50,7 @@ Email otomatis dari Tracker Tim Bestari Literasi Indonesia. Matikan email notifi
 }
 
 async function kirimResend(ke: string, subjek: string, html: string, teks: string) {
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch(process.env.RESEND_API_URL || "https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: process.env.EMAIL_PENGIRIM, to: [ke], subject: subjek, html, text: teks }),
@@ -183,6 +183,117 @@ export async function kirimRekapJumat() {
       terkirim++;
     } catch (e) {
       console.error("[rekap-jumat] gagal kirim ke", a.id, e);
+    }
+  }
+  return { aktif: true, terkirim };
+}
+
+// ---------------- Email pagi (tiap hari ±07.00 WIB) ----------------
+// Isi: agenda hari ini & besok, deadline SEMUA tugas tim (lewat, hari ini, besok — punyamu ditandai),
+// jumlah chat belum dibaca. Tidak dikirim kalau semuanya kosong.
+
+type AgendaPagi = {
+  id: string; judul: string; jenis: string; tanggal: string; jam_mulai: string | null; tempat: string | null;
+  untuk_semua: boolean; pic_id: string | null; ulang: string; ulang_sampai: string | null;
+};
+type TugasPagi = {
+  id: string; judul: string; deadline: string; pic_id: string; status: string;
+  pic: { nama: string } | null; kolaborator: { anggota_id: string }[];
+};
+
+/** Apakah agenda jatuh di tanggal `iso` (termasuk agenda rutin mingguan)? */
+function agendaJatuh(a: AgendaPagi, iso: string) {
+  if (a.tanggal === iso) return true;
+  if (a.ulang !== "mingguan" || a.tanggal > iso) return false;
+  if (a.ulang_sampai && a.ulang_sampai < iso) return false;
+  return new Date(a.tanggal + "T00:00:00Z").getUTCDay() === new Date(iso + "T00:00:00Z").getUTCDay();
+}
+
+export async function kirimEmailPagi() {
+  if (!statusEmail().aktif) return { aktif: false, terkirim: 0 };
+  const db = klienAdmin()!;
+  const hari = tglWIB();
+  const besok = tambahHari(hari, 1);
+
+  const [rA, rT, rG, rC] = await Promise.all([
+    db.from("anggota").select("id, nama, email, notif_email").eq("aktif", true),
+    db.from("tugas")
+      .select("id, judul, deadline, pic_id, status, pic:anggota!tugas_pic_id_fkey(nama), kolaborator:tugas_kolaborator(anggota_id)")
+      .is("diarsipkan_pada", null).neq("status", "selesai").not("deadline", "is", null).lte("deadline", besok)
+      .order("deadline"),
+    db.from("agenda")
+      .select("id, judul, jenis, tanggal, jam_mulai, tempat, untuk_semua, pic_id, ulang, ulang_sampai")
+      .is("diarsipkan_pada", null).lte("tanggal", besok),
+    db.rpc("chat_belum_dibaca_semua"),
+  ]);
+  if (rA.error || rT.error) return { aktif: true, terkirim: 0, error: (rA.error ?? rT.error)!.message };
+  const anggota = rA.data as { id: string; nama: string; email: string; notif_email: boolean }[];
+  const tugas = (rT.data as unknown as TugasPagi[]) ?? [];
+  const agenda = rG.error ? [] : ((rG.data as AgendaPagi[]) ?? []);
+  const chat = new Map(((rC.error ? [] : rC.data) as { anggota_id: string; jumlah: number }[]).map((c) => [c.anggota_id, c.jumlah]));
+
+  const link = (path: string, teks: string) => `<a href="${esc(situs() + path)}" style="color:#084c50">${esc(teks)}</a>`;
+  const daftar = (judul: string, baris: string[]) =>
+    baris.length
+      ? `<h2 style="margin:18px 0 6px;font-size:15px">${esc(judul)}</h2><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">${baris.map((b) => `<li>${b}</li>`).join("")}</ul>`
+      : "";
+  const hariFmt = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+  let terkirim = 0;
+  for (const a of anggota.filter((x) => x.notif_email)) {
+    const milik = (t: TugasPagi) => t.pic_id === a.id || t.kolaborator.some((k) => k.anggota_id === a.id);
+    const barisTugas = (t: TugasPagi) => {
+      const punyaku = milik(t);
+      const siapa = t.pic ? t.pic.nama.split(" ")[0] : "-";
+      return `${punyaku ? "⭐ " : ""}${link("/tugas/" + t.id, t.judul)} <span style="color:#4f6466">· ${esc(siapa)}${t.deadline < hari ? ` · deadline ${tglPendek(t.deadline)}` : ""}</span>`;
+    };
+    const urut = (l: TugasPagi[]) => [...l].sort((x, y) => Number(milik(y)) - Number(milik(x)));
+    const telat = urut(tugas.filter((t) => t.deadline < hari));
+    const hariIni = urut(tugas.filter((t) => t.deadline === hari));
+    const besokT = urut(tugas.filter((t) => t.deadline === besok));
+    const agendaUntuk = (iso: string) =>
+      agenda
+        .filter((g) => (g.untuk_semua || g.pic_id === a.id) && agendaJatuh(g, iso))
+        .sort((x, y) => (x.jam_mulai ?? "99") < (y.jam_mulai ?? "99") ? -1 : 1)
+        .map((g) => `${g.jam_mulai ? `<b>${g.jam_mulai.slice(0, 5).replace(":", ".")}</b> ` : ""}${link("/kalender/agenda/" + g.id, g.judul)}${g.tempat ? ` <span style="color:#4f6466">· ${esc(g.tempat)}</span>` : ""}`);
+    const agHariIni = agendaUntuk(hari);
+    const agBesok = agendaUntuk(besok);
+    const nChat = chat.get(a.id) ?? 0;
+
+    if (!telat.length && !hariIni.length && !besokT.length && !agHariIni.length && !agBesok.length && !nChat) continue;
+
+    const isi =
+      `<p style="margin:0 0 6px;font-size:14px;line-height:1.6">Selamat pagi, ${esc(a.nama.split(" ")[0])}! ☀️ Ini agenda dan deadline tim hari ini, ${esc(hariFmt.format(new Date(hari + "T00:00:00Z")))}.</p>` +
+      `<p style="margin:0;font-size:12px;color:#4f6466">⭐ = tugas yang kamu pegang (PIC/kolaborator)</p>` +
+      daftar("📅 Agenda hari ini", agHariIni) +
+      daftar("🗓️ Agenda besok", agBesok) +
+      daftar("⚠️ Lewat deadline", telat.map(barisTugas)) +
+      daftar("⏰ Deadline hari ini", hariIni.map(barisTugas)) +
+      daftar("🔜 Deadline besok", besokT.map(barisTugas)) +
+      (nChat ? `<p style="margin:18px 0 0;font-size:14px">💬 Ada <b>${nChat}</b> pesan chat tim yang belum kamu baca. ${link("/diskusi/chat", "Buka chat")}</p>` : "");
+
+    const teks = [
+      `Selamat pagi, ${a.nama.split(" ")[0]}!`,
+      agHariIni.length ? `Agenda hari ini: ${agHariIni.length}` : null,
+      agBesok.length ? `Agenda besok: ${agBesok.length}` : null,
+      `Lewat deadline: ${telat.length} · Deadline hari ini: ${hariIni.length} · Besok: ${besokT.length}`,
+      nChat ? `Chat belum dibaca: ${nChat}` : null,
+      `Buka: ${situs()}`,
+    ].filter(Boolean).join("\n");
+
+    const ringkas = [
+      agHariIni.length ? `${agHariIni.length} agenda` : "",
+      hariIni.length ? `${hariIni.length} deadline hari ini` : "",
+      besokT.length ? `${besokT.length} deadline besok` : "",
+      telat.length ? `${telat.length} lewat deadline` : "",
+      nChat ? `${nChat} chat belum dibaca` : "",
+    ].filter(Boolean).join(", ");
+    const subjek = `[Tracker Bestari] Pagi ini: ${ringkas}`;
+    try {
+      await kirimResend(a.email, subjek, bungkus("Agenda & deadline hari ini", isi, { teks: "Buka Tracker", url: situs() }), teks);
+      terkirim++;
+    } catch (e) {
+      console.error("[email-pagi] gagal kirim ke", a.id, e);
     }
   }
   return { aktif: true, terkirim };
