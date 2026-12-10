@@ -120,7 +120,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
                 <b className="kolab-list">{kolab.map((o) => <span key={o.id} className="pic-cell"><Avatar o={o} size={22} /> {o.nama.split(" ")[0]}</span>)}</b>
               ) : <b className="muted">-</b>}
             </div>
-            <div><span>Deadline</span><b><span className={"dl " + d.kelas}>{t.deadline ? `${formatTanggal(t.deadline)} · ${d.teks}` : d.teks}</span></b></div>
+            <div><span>Deadline</span><b><span className={"dl " + d.kelas}>{t.deadline && d.teks !== formatTanggal(t.deadline) ? `${formatTanggal(t.deadline)} · ${d.teks}` : d.teks}</span></b></div>
             <div><span>Tahap Review</span><b>{t.pakai_review ? "Dipakai" : "Tidak dipakai"}</b></div>
             <div><span>Dibuat</span><b>{t.pembuat?.nama ?? "-"} · {formatWaktu(t.dibuat_pada)}</b></div>
             <div><span>Program</span>{t.program ? <b><Link href={`/program/${t.program.id}`}>{t.program.nama}</Link></b> : <b className="muted">-</b>}</div>
