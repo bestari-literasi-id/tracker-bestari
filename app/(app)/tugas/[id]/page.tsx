@@ -70,6 +70,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
   const alur = STATUS.filter((s) => s.id !== "review" || t.pakai_review);
   let linkAsal: string | null = null;
   if (t.asal === "rapat" && t.asal_id) linkAsal = `/diskusi/rapat/${t.asal_id}`;
+  if (t.asal === "kendala" && t.asal_id) linkAsal = `/kendala/${t.asal_id}`;
   if (t.asal === "chat" && t.asal_id) {
     const { data: ps } = await supabase.from("pesan").select("ruang:ruang_chat!pesan_ruang_id_fkey(slug)").eq("id", t.asal_id).maybeSingle();
     const slug = (ps as unknown as { ruang: { slug: string } | null } | null)?.ruang?.slug;

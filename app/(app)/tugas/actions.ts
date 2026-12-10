@@ -78,7 +78,7 @@ export async function simpanTugas(_: HasilAksi, fd: FormData): Promise<HasilAksi
     const asalTemplate = String(fd.get("template_id") ?? "") || null;
     const asalLain = String(fd.get("asal") ?? "");
     const asalLainId = String(fd.get("asal_id") ?? "") || null;
-    const asal = (asalLain === "chat" || asalLain === "rapat") && asalLainId
+    const asal = (asalLain === "chat" || asalLain === "rapat" || asalLain === "kendala") && asalLainId
       ? { asal: asalLain, asal_id: asalLainId }
       : { asal: asalTemplate ? "template" : "manual", asal_id: asalTemplate };
     const { data: baru, error } = await supabase

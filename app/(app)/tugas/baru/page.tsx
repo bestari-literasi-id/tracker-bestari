@@ -7,7 +7,7 @@ import { ringkas } from "@/lib/diskusi";
 export const metadata = { title: "Tugas baru · Tracker Tim Bestari" };
 
 export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru">) {
-  const { template, program: programId, pesan: pesanId, rapat: rapatId } = await searchParams;
+  const { template, program: programId, pesan: pesanId, rapat: rapatId, kendala: kendalaId } = await searchParams;
   const [{ saya }, anggota, program] = await Promise.all([getSaya(), ambilAnggota(), ambilProgramAktif()]);
   let nilai: NilaiForm = { pic_id: saya.id };
   const dariProgram = typeof programId === "string" ? program.find((p) => p.id === programId) : undefined;
@@ -49,6 +49,28 @@ export default async function TugasBaru({ searchParams }: PageProps<"/tugas/baru
       nilai = { ...nilai, deskripsi: `Tindak lanjut rapat "${r.judul}" (${r.tanggal}).`, asal: "rapat", asal_id: r.id };
       sub = `Tindak lanjut dari rapat “${r.judul}”. Isi detailnya, lalu simpan.`;
       batalHref = `/diskusi/rapat/${r.id}`;
+    }
+  } else if (typeof kendalaId === "string" && kendalaId) {
+    const supabase = await createClient();
+    const { data: kd } = await supabase
+      .from("kendala_peserta")
+      .select("id, nama_peserta, kontak, kategori, isi, diteruskan_ke, program_id")
+      .eq("id", kendalaId)
+      .maybeSingle();
+    if (kd) {
+      const programOk = kd.program_id && program.some((p) => p.id === kd.program_id) ? kd.program_id : undefined;
+      nilai = {
+        ...nilai,
+        judul: ringkas(`Tindak lanjut kendala ${kd.nama_peserta}: ${kd.isi.split("\n")[0]}`, 100),
+        deskripsi: `Kendala peserta ${kd.nama_peserta}${kd.kontak ? ` (${kd.kontak})` : ""}:\n"${kd.isi}"`,
+        kategori: (["mitra", "donasi", "sponsor"].includes(kd.kategori) ? "bisnis" : ["kelas", "lomba", "sertifikat"].includes(kd.kategori) ? "program" : "admin") as "bisnis" | "program" | "admin",
+        pic_id: kd.diteruskan_ke ?? saya.id,
+        ...(programOk ? { program_id: programOk } : {}),
+        asal: "kendala",
+        asal_id: kd.id,
+      };
+      sub = `Tindak lanjut kendala dari ${kd.nama_peserta}. Atur PIC & deadline, lalu simpan.`;
+      batalHref = `/kendala/${kd.id}`;
     }
   }
   return (

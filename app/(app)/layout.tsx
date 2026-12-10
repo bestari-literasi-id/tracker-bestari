@@ -13,6 +13,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <label htmlFor="menu-toggle">Menu</label>
       </div>
       <Sidebar
+        sayaId={saya.id}
         nama={saya.nama}
         peran={NAMA_PERAN[saya.peran]}
         warna={saya.warna}

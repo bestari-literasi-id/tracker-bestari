@@ -7,7 +7,7 @@ type Hasil = { error?: string; ok?: boolean } | null | void;
 
 export function LampiranUmum({
   tempat, id, items,
-}: { tempat: "program" | "konten"; id: string; items: { id: string; nama: string; url: string }[] }) {
+}: { tempat: "program" | "konten" | "kendala"; id: string; items: { id: string; nama: string; url: string }[] }) {
   const [nama, setNama] = useState("");
   const [url, setUrl] = useState("");
   const [pending, start] = useTransition();
