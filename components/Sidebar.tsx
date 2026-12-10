@@ -45,6 +45,39 @@ function useBelumDibaca(path: string) {
   return n;
 }
 
+/** Jumlah kendala peserta yang diteruskan ke kamu dan belum mulai ditangani. */
+function useKendalaBaru(sayaId: string, path: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const supabase = createClient();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let aktif = true;
+    const hitung = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const { count, error } = await supabase
+          .from("kendala_peserta")
+          .select("id", { count: "exact", head: true })
+          .eq("diteruskan_ke", sayaId)
+          .eq("status", "diteruskan")
+          .is("diarsipkan_pada", null);
+        if (aktif) setN(error ? 0 : count ?? 0);
+      }, 500);
+    };
+    hitung();
+    const ch = supabase
+      .channel("badge-kendala")
+      .on("postgres_changes", { event: "*", schema: "public", table: "kendala_peserta" }, hitung)
+      .subscribe();
+    return () => {
+      aktif = false;
+      clearTimeout(timer);
+      supabase.removeChannel(ch);
+    };
+  }, [sayaId, path]);
+  return n;
+}
+
 function NavLink({ m, path, badge = 0 }: { m: MenuItem; path: string; badge?: number }) {
   const href = "/" + m.slug;
   const on = m.slug === "" ? path === "/" : path === href || path.startsWith(href + "/");
@@ -52,12 +85,13 @@ function NavLink({ m, path, badge = 0 }: { m: MenuItem; path: string; badge?: nu
     <Link href={href} className={"nav" + (on ? " on" : "")} aria-current={on ? "page" : undefined}>
       <Icon d={m.icon} />
       <span>{m.label}</span>
-      {badge > 0 && <span className="badge-n" aria-label={`${badge} pesan belum dibaca`}>{badge > 99 ? "99+" : badge}</span>}
+      {badge > 0 && <span className="badge-n" aria-label={m.slug === "kendala" ? `${badge} kendala baru untukmu` : `${badge} pesan belum dibaca`}>{badge > 99 ? "99+" : badge}</span>}
     </Link>
   );
 }
 
 export default function Sidebar({
+  sayaId,
   nama,
   peran,
   warna,
@@ -65,6 +99,7 @@ export default function Sidebar({
   isAdmin,
   logoutAction,
 }: {
+  sayaId: string;
   nama: string;
   peran: string;
   warna: string;
@@ -74,6 +109,7 @@ export default function Sidebar({
 }) {
   const path = usePathname();
   const belum = useBelumDibaca(path);
+  const kendalaBaru = useKendalaBaru(sayaId, path);
   return (
     <aside className="sidebar">
       <div className="sb-head">
@@ -83,7 +119,7 @@ export default function Sidebar({
       </div>
       <nav className="nav-list" aria-label="Menu utama">
         {MENU_UTAMA.map((m) => (
-          <NavLink key={m.slug} m={m} path={path} badge={m.slug === "diskusi" ? belum : 0} />
+          <NavLink key={m.slug} m={m} path={path} badge={m.slug === "diskusi" ? belum : m.slug === "kendala" ? kendalaBaru : 0} />
         ))}
       </nav>
       <div className="sb-foot">

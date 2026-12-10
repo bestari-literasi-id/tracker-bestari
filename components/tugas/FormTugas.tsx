@@ -20,7 +20,7 @@ export type NilaiForm = {
   checklist?: string[];
   template_id?: string;
   program_id?: string | null;
-  asal?: "chat" | "rapat";
+  asal?: "chat" | "rapat" | "kendala";
   asal_id?: string;
   // khusus template
   pola?: string;

@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseLampiran, pesanError } from "@/lib/lampiran";
 
-type Tempat = "program" | "konten";
-const OK: Tempat[] = ["program", "konten"];
+type Tempat = "program" | "konten" | "kendala";
+const OK: Tempat[] = ["program", "konten", "kendala"];
 
 async function klien() {
   const supabase = await createClient();
