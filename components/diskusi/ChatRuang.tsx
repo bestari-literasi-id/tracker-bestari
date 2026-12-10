@@ -178,7 +178,7 @@ export default function ChatRuang({
         .select(SELECT_PESAN)
         .single();
       if (e) throw new Error(e.message);
-      if ((data as Pesan).sebut?.length) kirimEmailSekarang().catch(() => {});
+      if ((data as Pesan).sebut?.length || (data as Pesan).balas_ke) kirimEmailSekarang().catch(() => {});
       keBawah.current = true;
       setPesan((l) => (l.some((x) => x.id === (data as Pesan).id) ? l : [...l, data as Pesan]));
       setTeks("");
