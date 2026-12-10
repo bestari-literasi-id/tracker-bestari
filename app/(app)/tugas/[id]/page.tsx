@@ -125,7 +125,7 @@ export default async function DetailTugas({ params }: PageProps<"/tugas/[id]">) 
             <LampiranEditor tugasId={t.id} items={lampiran ?? []} />
           </section>
 
-          <section className="card">
+          <section className="card" id="komentar" style={{ scrollMarginTop: 80 }}>
             <div className="sec-head">
               <h2>Komentar</h2>
               <span className="muted kecil">{(komentar ?? []).filter((k) => !k.dihapus_pada).length} komentar</span>

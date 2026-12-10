@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { segerakanEmail } from "@/lib/email";
 import { pesanError } from "@/lib/lampiran";
 import type { StatusProgram } from "@/lib/program";
 
@@ -178,6 +179,7 @@ export async function serahTerimaKonten(_: HasilAksi, fd: FormData): Promise<Has
   segarkan(programId);
   revalidatePath("/konten");
   revalidatePath("/tugas");
+  segerakanEmail();
   refresh();
   return { ok: true };
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import TombolTema, { type Tema } from "@/components/TombolTema";
+import Lonceng from "@/components/notifikasi/Lonceng";
 import { MENU_BAWAH, MENU_UTAMA, type MenuItem } from "@/lib/menu";
 
 function Icon({ d }: { d: string }) {
@@ -116,9 +117,12 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sb-head">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-bestari.png" alt="Bestari Literasi Indonesia" />
-        <small>Tracker Tim</small>
+        <div className="sb-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-bestari.png" alt="Bestari Literasi Indonesia" />
+          <small>Tracker Tim</small>
+        </div>
+        <Lonceng sayaId={sayaId} nama={nama} utama />
       </div>
       <nav className="nav-list" aria-label="Menu utama">
         {MENU_UTAMA.map((m) => (

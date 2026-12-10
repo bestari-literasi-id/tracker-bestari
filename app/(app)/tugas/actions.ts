@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { segerakanEmail } from "@/lib/email";
 import { parseLampiran } from "@/lib/lampiran";
 import type { Kategori, Prioritas, Status } from "@/lib/tugas";
 
@@ -104,6 +105,7 @@ export async function simpanTugas(_: HasilAksi, fd: FormData): Promise<HasilAksi
   }
 
   segarkan(tugasId!);
+  segerakanEmail();
   redirect(`/tugas/${tugasId}`);
 }
 
