@@ -10,7 +10,7 @@ Website manajemen kerja internal tim **Bestari Literasi Indonesia**.
 1. ✅ Login + profil anggota + kerangka sidebar
 2. ⏳ Tugas, Program & Konten, Kalender, Diskusi, Kendala Peserta, Laporan, Dashboard
 
-## Variabel lingkungan (diisi di Vercel, bukan di kode)
+## Variabel lingkungan (opsional, default publik sudah ada di lib/supabase/config.ts)
 | Nama | Isi |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
