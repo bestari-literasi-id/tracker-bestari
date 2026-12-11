@@ -1,5 +1,6 @@
 import Sidebar from "@/components/Sidebar";
 import Lonceng from "@/components/notifikasi/Lonceng";
+import CariCepat from "@/components/umum/CariCepat";
 import { getSaya, inisial, NAMA_PERAN } from "@/lib/anggota";
 import { logout } from "./actions";
 import { cookies } from "next/headers";
@@ -14,8 +15,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo-bestari.png" alt="Bestari Literasi Indonesia" />
         <div className="topbar-kanan">
+          <CariCepat ringkas />
           <Lonceng sayaId={saya.id} nama={saya.nama} />
-          <label htmlFor="menu-toggle">Menu</label>
         </div>
       </div>
       <Sidebar

@@ -206,6 +206,26 @@ export default async function Dashboard() {
         )
       )}
 
+      {/* ---------- Kartu angka ---------- */}
+      <div className="stat-grid">
+        <Link href="/tugas" className="stat dash-stat">
+          <span className="dot" style={{ background: "var(--text)" }} /><small>Tugas aktif tim</small><b>{aktif.length}</b>
+          <span className="stat-ket">{hitungStatus("todo")} To Do · {hitungStatus("proses")} Proses · {hitungStatus("review")} Review</span>
+        </Link>
+        <Link href="/laporan" className="stat dash-stat">
+          <span className="dot" style={{ background: "#0f969a" }} /><small>Selesai minggu ini</small><b className="teal">{selesaiMinggu.length}</b>
+          <span className="stat-ket">{bandingkan(selesaiMinggu.length, selesaiMingguLalu.length, "minggu lalu")}</span>
+        </Link>
+        <Link href="/tugas" className="stat dash-stat">
+          <span className="dot" style={{ background: "#b0261a" }} /><small>Lewat deadline</small><b className={telat.length ? "merah" : ""}>{telat.length}</b>
+          <span className="stat-ket">{telat.length ? `${telat[0].judul}${telat.length > 1 ? ` +${telat.length - 1} lainnya` : ""}` : "Aman, tidak ada yang telat"}</span>
+        </Link>
+        <Link href="/konten" className="stat dash-stat">
+          <span className="dot" style={{ background: "#f79814" }} /><small>Konten tayang minggu ini</small><b>{kontenTayang}</b>
+          <span className="stat-ket">{kontenMinggu.length ? `dari ${kontenMinggu.length} yang dijadwalkan` : "Belum ada konten terjadwal"}</span>
+        </Link>
+      </div>
+
       {/* ---------- Tugas saya + kendala ---------- */}
       <div className="dash-atas">
         <section className="card">
@@ -254,6 +274,7 @@ export default async function Dashboard() {
           )}
         </section>
 
+        <div className="dash-kanan">
         <section className="card">
           <div className="sec-head">
             <h2>Kendala untukmu</h2>
@@ -290,26 +311,17 @@ export default async function Dashboard() {
             </p>
           )}
         </section>
-      </div>
 
-      {/* ---------- Kartu angka ---------- */}
-      <div className="stat-grid">
-        <Link href="/tugas" className="stat dash-stat">
-          <span className="dot" style={{ background: "var(--text)" }} /><small>Tugas aktif tim</small><b>{aktif.length}</b>
-          <span className="stat-ket">{hitungStatus("todo")} To Do · {hitungStatus("proses")} Proses · {hitungStatus("review")} Review</span>
-        </Link>
-        <Link href="/laporan" className="stat dash-stat">
-          <span className="dot" style={{ background: "#0f969a" }} /><small>Selesai minggu ini</small><b className="teal">{selesaiMinggu.length}</b>
-          <span className="stat-ket">{bandingkan(selesaiMinggu.length, selesaiMingguLalu.length, "minggu lalu")}</span>
-        </Link>
-        <Link href="/tugas" className="stat dash-stat">
-          <span className="dot" style={{ background: "#b0261a" }} /><small>Lewat deadline</small><b className={telat.length ? "merah" : ""}>{telat.length}</b>
-          <span className="stat-ket">{telat.length ? `${telat[0].judul}${telat.length > 1 ? ` +${telat.length - 1} lainnya` : ""}` : "Aman, tidak ada yang telat"}</span>
-        </Link>
-        <Link href="/konten" className="stat dash-stat">
-          <span className="dot" style={{ background: "#f79814" }} /><small>Konten tayang minggu ini</small><b>{kontenTayang}</b>
-          <span className="stat-ket">{kontenMinggu.length ? `dari ${kontenMinggu.length} yang dijadwalkan` : "Belum ada konten terjadwal"}</span>
-        </Link>
+        <section className="card dash-pintas">
+          <h2 className="sec-title">Pintasan cepat</h2>
+          <div className="pintas-grid">
+            <Link href="/tugas/baru" className="pintas"><span aria-hidden="true">✅</span>Tugas baru</Link>
+            <Link href="/kendala/baru" className="pintas"><span aria-hidden="true">🙋</span>Catat kendala</Link>
+            <Link href="/konten/baru" className="pintas"><span aria-hidden="true">🎬</span>Konten baru</Link>
+            <Link href="/kalender/agenda/baru" className="pintas"><span aria-hidden="true">📅</span>Agenda baru</Link>
+          </div>
+        </section>
+        </div>
       </div>
 
       {/* ---------- Progres ---------- */}
@@ -392,7 +404,7 @@ export default async function Dashboard() {
                           .filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <span className="chip" style={{ background: j.latar, color: j.warna }}>{j.label === "Agenda & rapat" ? "Agenda" : j.label}</span>
+                    <span className="chip" style={{ background: j.latar, color: j.id === "rapat" ? "#084c50" : j.warna }}>{j.label === "Agenda & rapat" ? "Agenda" : j.label}</span>
                   </>
                 );
                 const href = it.href ?? (it.agendaId ? `/kalender/agenda/${it.agendaId}` : null);

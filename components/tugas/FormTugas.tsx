@@ -22,6 +22,8 @@ export type NilaiForm = {
   program_id?: string | null;
   asal?: "chat" | "rapat" | "kendala";
   asal_id?: string;
+  /** Tugas baru langsung masuk kolom ini (dari tombol + di papan). */
+  status_awal?: "proses";
   // khusus template
   pola?: string;
   hari_minggu?: number | null;
@@ -53,6 +55,7 @@ export default function FormTugas({
       {state?.error && <div className="alert" role="alert">{state.error}</div>}
       {nilai.id && <input type="hidden" name="id" value={nilai.id} />}
       {nilai.template_id && <input type="hidden" name="template_id" value={nilai.template_id} />}
+      {nilai.status_awal && <input type="hidden" name="status_awal" value={nilai.status_awal} />}
       {nilai.asal && nilai.asal_id && (
         <>
           <input type="hidden" name="asal" value={nilai.asal} />
