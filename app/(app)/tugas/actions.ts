@@ -84,7 +84,7 @@ export async function simpanTugas(_: HasilAksi, fd: FormData): Promise<HasilAksi
       : { asal: asalTemplate ? "template" : "manual", asal_id: asalTemplate };
     const { data: baru, error } = await supabase
       .from("tugas")
-      .insert({ ...data, ...asal })
+      .insert({ ...data, ...asal, ...(fd.get("status_awal") === "proses" ? { status: "proses" as Status } : {}) })
       .select("id")
       .single();
     if (error || !baru) return { error: pesan(error?.message ?? "tidak diketahui") };

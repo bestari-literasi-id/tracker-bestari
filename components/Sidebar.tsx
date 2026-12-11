@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import TombolTema, { type Tema } from "@/components/TombolTema";
 import Lonceng from "@/components/notifikasi/Lonceng";
+import CariCepat from "@/components/umum/CariCepat";
 import { MENU_BAWAH, MENU_UTAMA, type MenuItem } from "@/lib/menu";
 
 function Icon({ d }: { d: string }) {
@@ -114,8 +115,19 @@ export default function Sidebar({
   const path = usePathname();
   const belum = useBelumDibaca(path);
   const kendalaBaru = useKendalaBaru(sayaId, path);
+
+  // Di HP: tutup panel menu otomatis setiap pindah halaman.
+  useEffect(() => {
+    const t = document.getElementById("menu-toggle") as HTMLInputElement | null;
+    if (t) t.checked = false;
+  }, [path]);
+
+  const badgeDari = (slug: string) => (slug === "diskusi" ? belum : slug === "kendala" ? kendalaBaru : 0);
+
   return (
-    <aside className="sidebar">
+    <>
+    <label htmlFor="menu-toggle" className="sb-latar" aria-hidden="true" />
+    <aside className="sidebar" id="sidebar">
       <div className="sb-head">
         <div className="sb-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,9 +136,10 @@ export default function Sidebar({
         </div>
         <Lonceng sayaId={sayaId} nama={nama} utama />
       </div>
+      <div className="sb-cari"><CariCepat /></div>
       <nav className="nav-list" aria-label="Menu utama">
         {MENU_UTAMA.map((m) => (
-          <NavLink key={m.slug} m={m} path={path} badge={m.slug === "diskusi" ? belum : m.slug === "kendala" ? kendalaBaru : 0} />
+          <NavLink key={m.slug} m={m} path={path} badge={badgeDari(m.slug)} />
         ))}
       </nav>
       <div className="sb-foot">
@@ -149,5 +162,35 @@ export default function Sidebar({
         </form>
       </div>
     </aside>
+
+    {/* Menu bawah khusus HP */}
+    <nav className="nav-bawah" aria-label="Menu cepat">
+      {MENU_HP.map((slug) => {
+        const m = MENU_UTAMA.find((x) => x.slug === slug)!;
+        const href = "/" + m.slug;
+        const on = m.slug === "" ? path === "/" : path === href || path.startsWith(href + "/");
+        const n = badgeDari(m.slug);
+        return (
+          <Link key={m.slug} href={href} className={"nb-item" + (on ? " on" : "")} aria-current={on ? "page" : undefined}>
+            <span className="nb-ikon">
+              <Icon d={m.icon} />
+              {n > 0 && <span className="nb-n">{n > 9 ? "9+" : n}</span>}
+            </span>
+            <span>{m.slug === "" ? "Beranda" : m.label}</span>
+          </Link>
+        );
+      })}
+      <label htmlFor="menu-toggle" className="nb-item" role="button" aria-label="Menu lainnya">
+        <span className="nb-ikon">
+          <Icon d="M4 6h16M4 12h16M4 18h16" />
+          {kendalaBaru > 0 && <span className="nb-n">{kendalaBaru > 9 ? "9+" : kendalaBaru}</span>}
+        </span>
+        <span>Lainnya</span>
+      </label>
+    </nav>
+    </>
   );
 }
+
+/** Menu yang tampil di bar bawah HP (sisanya ada di "Lainnya"). */
+const MENU_HP = ["", "tugas", "kalender", "diskusi"];

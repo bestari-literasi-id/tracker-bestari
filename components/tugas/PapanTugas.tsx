@@ -161,6 +161,11 @@ export default function PapanTugas({
                   ))}
                   {isi.length === 0 && <div className="kosong">Belum ada</div>}
                 </div>
+                {(s.id === "todo" || s.id === "proses") && (
+                  <Link href={s.id === "todo" ? "/tugas/baru" : "/tugas/baru?status=proses"} className="kolom-tambah">
+                    + Tambah tugas
+                  </Link>
+                )}
               </section>
             );
           })}

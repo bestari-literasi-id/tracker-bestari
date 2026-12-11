@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Avatar } from "@/components/tugas/Avatar";
 import {
   INFO_JENIS, JENIS, NAMA_HARI_PENDEK, formatTanggalPanjang, namaHari,
   type AgendaBaris, type ItemKalender, type JenisItem,
@@ -20,13 +19,18 @@ export default function KalenderTim({
   const [jenis, setJenis] = useState<JenisItem | "">("");
   const [orang, setOrang] = useState<string>("");
   const [pilih, setPilih] = useState<ItemKalender | null>(null);
+  const [hariDibuka, setHariDibuka] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!pilih) return;
-    const tutup = (e: KeyboardEvent) => e.key === "Escape" && setPilih(null);
+    if (!pilih && !hariDibuka) return;
+    const tutup = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (pilih) setPilih(null);
+      else setHariDibuka(null);
+    };
     window.addEventListener("keydown", tutup);
     return () => window.removeEventListener("keydown", tutup);
-  }, [pilih]);
+  }, [pilih, hariDibuka]);
 
   const tampil = item.filter(
     (i) =>
@@ -57,7 +61,7 @@ export default function KalenderTim({
           <button className={"pill" + (orang === "" ? " on" : "")} onClick={() => setOrang("")}>Semua orang</button>
           {anggota.map((a) => (
             <button key={a.id} className={"pill" + (orang === a.id ? " on" : "")} onClick={() => setOrang(a.id)}>
-              {a.nama.split(" ")[0]}
+              <i className="sdot" style={{ background: a.warna }} /> {a.nama.split(" ")[0]}
             </button>
           ))}
         </div>
@@ -95,7 +99,14 @@ export default function KalenderTim({
                       <Link href={`/kalender/agenda/baru?tanggal=${c.iso}`} className="kal-plus" aria-label={`Tambah agenda tanggal ${c.tgl}`} title="Tambah agenda">+</Link>
                     </div>
                   )}
-                  {isi.map((x) => <Chip key={x.key} x={x} onClick={() => setPilih(x)} />)}
+                  {(isi.length > MAKS_CHIP ? isi.slice(0, MAKS_CHIP - 1) : isi).map((x) => (
+                    <Chip key={x.key} x={x} onClick={() => setPilih(x)} />
+                  ))}
+                  {isi.length > MAKS_CHIP && (
+                    <button type="button" className="kal-lagi" onClick={() => setHariDibuka(c.iso)}>
+                      +{isi.length - (MAKS_CHIP - 1)} lainnya
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -138,10 +149,28 @@ export default function KalenderTim({
         </aside>
       </div>
 
+      {hariDibuka && !pilih && (
+        <div className="modal-latar" onClick={() => setHariDibuka(null)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label={`Jadwal ${formatTanggalPanjang(hariDibuka)}`} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <h2 style={{ flex: 1, margin: 0 }}>{formatTanggalPanjang(hariDibuka)}</h2>
+              <button className="btn-garis kotak" aria-label="Tutup" onClick={() => setHariDibuka(null)} autoFocus>×</button>
+            </div>
+            <div>
+              {bulanIni.filter((x) => x.tanggal === hariDibuka).map((x) => (
+                <Baris key={x.key} x={x} onClick={() => setPilih(x)} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {pilih && <Detail x={pilih} tutup={() => setPilih(null)} />}
     </>
   );
 }
+
+/** Maksimal chip per sel kalender; sisanya jadi "+N lainnya". */
+const MAKS_CHIP = 3;
 
 function kelompok(xs: ItemKalender[]) {
   const m = new Map<string, ItemKalender[]>();
@@ -155,13 +184,15 @@ function Chip({ x, onClick }: { x: ItemKalender; onClick: () => void }) {
     <button
       type="button"
       className={"kitem" + (x.selesai ? " beres" : "")}
-      style={{ background: j.latar }}
+      style={{ background: j.latar, borderLeftColor: x.orang?.warna ?? "var(--muted)" }}
       onClick={onClick}
-      title={`${j.label}: ${x.judul}${x.jam !== "Seharian" ? " · " + x.jam : ""}`}
+      title={`${j.label}: ${x.judul}${x.jam !== "Seharian" ? " · " + x.jam : ""} · ${x.orang?.nama ?? "Semua tim"}`}
     >
       <i className="sdot" style={{ background: j.warna }} />
-      <span className="ctitle">{x.jam !== "Seharian" && x.jenis === "rapat" ? x.jam.split("–")[0] + " " : ""}{x.judul}</span>
-      {x.orang && <Avatar o={x.orang} size={18} />}
+      <span className="ctitle">
+        {x.jam !== "Seharian" && x.jenis === "rapat" && <b className="cjam">{x.jam.split("–")[0]}</b>}
+        {x.judul}
+      </span>
     </button>
   );
 }
@@ -188,7 +219,7 @@ function Detail({ x, tutup }: { x: ItemKalender; tutup: () => void }) {
       <div className="modal" role="dialog" aria-modal="true" aria-label={`Detail ${j.label}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <div style={{ flex: 1, minWidth: 0 }}>
-            <span className="chip" style={{ background: j.latar, color: "var(--text)" }}>
+            <span className="chip polos" style={{ background: j.latar, color: "var(--text)" }}>
               <i className="sdot" style={{ background: j.warna }} /> {j.label}
             </span>
             <h2>{x.judul}</h2>
